@@ -1,0 +1,993 @@
+
+\documentclass[10pt,twocolumn]{article}
+
+ 
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{times}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{url}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{balance}
+\usepackage{geometry}
+
+\geometry{
+    a4paper,
+    margin=0.7in
+}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    citecolor=blue,
+    urlcolor=blue
+}
+
+\setlength{\columnsep}{0.25in}
+\setlength{\parindent}{1em}
+\setlength{\parskip}{2pt}
+
+% =========================================================
+% Title and Authors
+% =========================================================
+
+\title{
+\textbf{Beyond Benchmark Accuracy: Stress-Testing Phishing Email Detectors Under Paraphrase and Dataset Shift}
+}
+
+\author{
+First Student$^{1}$ \and
+Second Student$^{1}$ \and
+Third Student$^{1}$ \and
+Fourth Student$^{1}$\\
+\\
+$^{1}$Department of Computer Science, [University Name]\\
+\texttt{\{first,second,third,fourth\}@[university.edu]}
+}
+
+\date{}
+
+\begin{document}
+
+\maketitle
+
+% =========================================================
+% Abstract
+% =========================================================
+
+\begin{abstract}
+
+Phishing email detectors can achieve high scores on conventional
+benchmark datasets, but these scores may not reflect their ability
+to generalize to emails from different sources or to recognize
+messages whose wording has changed while their meaning remains
+the same. This study investigates the robustness of phishing email
+classification under dataset shift and proposes a paraphrase-
+consistency training approach based on DistilBERT.
+
+We construct an experimental dataset using a primary phishing
+email corpus and an independent synthetic external test set.
+We compare a TF-IDF Logistic Regression baseline with a
+fine-tuned DistilBERT classifier. The primary dataset contains
+17,513 unique emails, while the external synthetic test set
+contains 11,502 English emails.
+
+Both models achieve strong internal test performance.
+Logistic Regression obtains an F1-score of 98.01\%, compared
+with 97.48\% for DistilBERT. However, on the external synthetic
+test set, their F1-scores decrease to 72.55\% and 41.20\%,
+respectively. These preliminary findings demonstrate a substantial
+generalization gap and highlight the limitations of relying
+exclusively on conventional benchmark performance.
+
+We further formulate Paraphrase-Consistency Regularization
+(PCR) as a proposed training strategy that encourages consistent
+predictions between original emails and meaning-preserving
+paraphrases. Its effectiveness remains subject to the completion
+of the corresponding training and robustness experiments.
+
+\end{abstract}
+
+\noindent\textbf{Keywords:}
+Phishing Detection, Transformer, DistilBERT, Dataset Shift,
+Paraphrase Robustness, Consistency Regularization, NLP.
+
+% =========================================================
+% 1. Introduction
+% =========================================================
+
+\section{Introduction}
+
+Phishing emails remain a significant cybersecurity threat because
+they exploit human trust through deceptive messages designed to
+obtain sensitive information, credentials, or financial resources.
+Automated phishing detection systems commonly use machine
+learning and natural language processing to distinguish malicious
+emails from legitimate communication. Although many proposed
+systems report high classification accuracy, evaluating a model
+on data drawn from the same distribution as its training data
+does not necessarily demonstrate reliable performance in
+unfamiliar environments.
+
+A central challenge is dataset shift. Email datasets collected
+from different sources may vary in writing style, vocabulary,
+message structure, topics, and phishing techniques. Consequently,
+a classifier may learn patterns that are strongly associated
+with its training corpus without learning sufficiently general
+indicators of malicious intent. Recent research has emphasized
+the importance of evaluating phishing detectors across datasets
+rather than relying exclusively on conventional within-dataset
+performance \cite{pajola2025}.
+
+A related challenge is paraphrase robustness. A phishing email
+may communicate the same malicious intention using different
+words or sentence structures. A reliable detector should ideally
+preserve its classification when an email is rewritten without
+changing its underlying meaning. Transformer-based models,
+including BERT and its smaller variant DistilBERT, provide
+contextual language representations that can support text
+classification \cite{devlin2019,sanh2019}. However, their
+performance under paraphrasing and distribution changes must
+be experimentally examined rather than assumed.
+
+This research investigates the following question:
+
+\begin{quote}
+\textit{Can paraphrase-consistency training improve phishing
+detection robustness under meaning-preserving text changes
+and dataset shift?}
+\end{quote}
+
+We investigate this question through the following contributions:
+
+\begin{itemize}[leftmargin=*]
+    \item We construct a leakage-aware experimental dataset
+    containing a primary phishing email corpus and a separate
+    synthetic external test set.
+
+    \item We establish reproducible baseline results using
+    TF-IDF with Logistic Regression and a fine-tuned
+    DistilBERT classifier.
+
+    \item We evaluate the difference between internal and
+    external test performance to investigate generalization
+    limitations.
+
+    \item We formulate a Paraphrase-Consistency Regularization
+    approach intended to encourage prediction stability across
+    meaning-preserving paraphrases.
+
+    \item We design an evaluation framework for measuring
+    classification performance and prediction consistency
+    under paraphrase transformations.
+\end{itemize}
+
+% =========================================================
+% 2. Related Work
+% =========================================================
+
+\section{Related Work}
+
+\subsection{Machine Learning and Transformer-Based Phishing Detection}
+
+Traditional machine learning approaches commonly represent
+email text using lexical features such as term frequency and
+inverse document frequency (TF-IDF), followed by a
+classification algorithm. Logistic Regression is a useful
+baseline because it provides an efficient and interpretable
+classification approach.
+
+Transformer-based language models introduce contextual
+representations that capture relationships between words
+rather than relying only on independent lexical features.
+BERT introduced bidirectional Transformer pre-training for
+language understanding tasks \cite{devlin2019}. DistilBERT
+was subsequently proposed as a smaller and computationally
+more efficient alternative, retaining much of BERT's
+language understanding performance with fewer parameters
+\cite{sanh2019}.
+
+Research on phishing detection has explored both traditional
+machine learning and Transformer-based approaches. However,
+high benchmark scores do not necessarily indicate reliable
+cross-dataset performance. Pajola et al. highlight the
+limitations of existing phishing benchmarks and demonstrate
+the importance of more challenging external evaluations
+\cite{pajola2025}.
+
+\subsection{Dataset Shift and Prediction Consistency}
+
+Dataset shift occurs when the distribution of evaluation
+data differs from the distribution of training data. In
+phishing detection, differences may arise from email sources,
+language, writing styles, and evolving attack strategies.
+A model that performs well on an internal test set may
+therefore experience a significant performance reduction
+when applied to a different dataset.
+
+Paraphrasing introduces another form of evaluation challenge.
+Two messages may express the same intention using different
+surface forms. If a classifier changes its prediction after
+a meaning-preserving rewrite, its output may depend too
+strongly on particular lexical patterns.
+
+Consistency-based learning provides a possible way to address
+this issue by encouraging similar predictions for related
+inputs. In this work, we investigate a task-specific
+consistency objective for phishing email classification.
+
+% =========================================================
+% 3. Method
+% =========================================================
+
+\section{Method}
+
+\subsection{Problem Formulation}
+
+Let the phishing email classification dataset be:
+
+\[
+\mathcal{D} =
+\{(x_i,y_i)\}_{i=1}^{N}
+\]
+
+where $x_i$ represents an email and:
+
+\[
+y_i \in \{0,1\}
+\]
+
+with $0$ representing a legitimate email and $1$
+representing a phishing email.
+
+The classifier estimates:
+
+\[
+p_{\theta}(y \mid x)
+\]
+
+where $\theta$ represents the model parameters.
+
+For a meaning-preserving paraphrase $x'$ of an original
+email $x$, the desired behavior is:
+
+\[
+\hat{y}(x) = \hat{y}(x')
+\]
+
+while preserving the correct classification label.
+
+The objective is not simply to maximize classification
+accuracy, but also to evaluate whether predictions remain
+stable under meaning-preserving transformations.
+
+\subsection{Proposed Paraphrase-Consistency Regularization}
+
+We propose Paraphrase-Consistency Regularization (PCR),
+a training strategy based on a DistilBERT classifier.
+
+The proposed training process uses an original email $x$
+and a meaning-preserving paraphrase $x'$. Both inputs
+retain the same classification label $y$.
+
+The classification loss is defined as:
+
+\[
+L_{\mathrm{cls}} =
+CE(p_{\theta}(x),y)
++
+CE(p_{\theta}(x'),y)
+\]
+
+where $CE$ denotes cross-entropy loss.
+
+To encourage similar output distributions, we introduce
+a Jensen-Shannon consistency term:
+
+\[
+L_{\mathrm{cons}} =
+JS(p_{\theta}(y|x),
+p_{\theta}(y|x'))
+\]
+
+The total proposed objective is:
+
+\[
+\boxed{
+L_{\mathrm{total}} =
+L_{\mathrm{cls}} +
+\lambda L_{\mathrm{cons}}
+}
+\]
+
+where $\lambda$ controls the contribution of the
+consistency term.
+
+The Jensen-Shannon divergence is defined using:
+
+\[
+M = \frac{1}{2}(P+Q)
+\]
+
+\[
+JS(P,Q) =
+\frac{1}{2}KL(P\|M)
++
+\frac{1}{2}KL(Q\|M)
+\]
+
+where $P$ and $Q$ represent the predicted class
+probability distributions for the original and paraphrased
+emails.
+
+The proposed method is intended to reduce prediction
+changes caused by wording transformations while maintaining
+supervised classification performance.
+
+\textbf{Implementation status:}
+The objective above describes the proposed PCR method.
+Its effectiveness must be established by completing the
+training implementation and evaluating the resulting model.
+No PCR performance result is claimed in this version.
+
+\subsection{Training and Evaluation Procedure}
+
+The experimental workflow consists of the following stages:
+
+\begin{algorithm}[t]
+\caption{Phishing Detection Evaluation}
+\begin{algorithmic}[1]
+\Require Primary dataset $\mathcal{D}$,
+external dataset $\mathcal{E}$
+\Ensure Internal and external evaluation metrics
+
+\State Clean and normalize email records
+\State Remove exact duplicate records
+\State Create training, validation, and internal test sets
+\State Keep the external dataset separate
+
+\State Train TF-IDF Logistic Regression
+\State Fine-tune DistilBERT
+\State Select classification thresholds using validation data
+
+\State Evaluate both models on internal test data
+\State Evaluate both models on external test data
+
+\State Generate training paraphrases only from training data
+\State Train the proposed PCR-DistilBERT model
+\State Evaluate on held-out paraphrase examples
+
+\State Compare classification performance and consistency
+\end{algorithmic}
+\end{algorithm}
+
+Paraphrases used for training must be generated exclusively
+from the training partition. Validation and test examples
+must remain isolated from training. The paraphrase evaluation
+set should contain held-out transformations that are not
+used during model optimization.
+
+% =========================================================
+% 4. Experimental Setup
+% =========================================================
+
+\section{Experimental Setup}
+
+\subsection{Research Questions}
+
+The experiments are organized around the following questions:
+
+\begin{itemize}[leftmargin=*]
+    \item \textbf{RQ1:} How do traditional machine learning
+    and Transformer-based classifiers perform on the internal
+    test set?
+
+    \item \textbf{RQ2:} How much does classification
+    performance change when the models are evaluated on
+    an independent synthetic external dataset?
+
+    \item \textbf{RQ3:} Does paraphrase-consistency training
+    improve prediction stability under meaning-preserving
+    text transformations?
+\end{itemize}
+
+RQ1 and RQ2 have preliminary results. RQ3 remains pending
+until PCR training and paraphrase evaluation are completed.
+
+\subsection{Datasets}
+
+\textbf{Primary Dataset.}
+The primary dataset is obtained from the
+\texttt{zefang-liu/phishing-email-dataset} collection.
+After exact duplicate removal, it contains 17,513 unique
+email records.
+
+The dataset includes 10,977 legitimate emails and
+6,536 phishing emails. It is divided into training,
+validation, and internal test partitions.
+
+\textbf{External Synthetic Test Set.}
+The external evaluation uses the English subset of
+E-PhishGen's E-PhishLLM dataset \cite{pajola2025}.
+The original dataset contains 16,616 emails across
+three languages. We retain the 11,502 English records,
+including 5,506 legitimate and 5,996 phishing emails.
+
+This dataset is treated as a synthetic external test set,
+not as a collection of independently verified real-world
+emails. The exact-overlap audit between the primary
+dataset and this external subset identified zero exact
+matches. However, the absence of exact matches does not
+exclude near-duplicates or shared writing templates.
+
+\begin{table}[t]
+\centering
+\caption{Dataset composition used in the experiments.}
+\label{tab:datasets}
+\small
+\begin{tabular}{lrrr}
+\toprule
+\textbf{Partition} & \textbf{Total} &
+\textbf{Legitimate} & \textbf{Phishing} \\
+\midrule
+Training & 14,010 & 8,781 & 5,229 \\
+Validation & 1,751 & 1,098 & 653 \\
+Internal Test & 1,752 & 1,098 & 654 \\
+External Test & 11,502 & 5,506 & 5,996 \\
+\midrule
+Primary Total & 17,513 & 10,977 & 6,536 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Baseline Models}
+
+We evaluate two baseline classifiers.
+
+\textbf{TF-IDF Logistic Regression:}
+The first model converts email text into TF-IDF
+representations and uses Logistic Regression for
+binary classification.
+
+\textbf{Standard DistilBERT:}
+The second model uses the pretrained
+\texttt{distilbert-base-uncased} architecture.
+The classification model is fine-tuned using a maximum
+sequence length of 128, a batch size of 4, and one epoch.
+The learning rate is $2 \times 10^{-5}$.
+
+To reduce the computational requirements of training,
+the first four Transformer layers are frozen, while
+the remaining Transformer layers and classification
+components are trainable.
+
+\subsection{Evaluation Metrics}
+
+We report accuracy, precision, recall, F1-score,
+Precision-Recall AUC (PR-AUC), false-positive rate
+(FPR), and false-negative rate (FNR).
+
+\[
+Precision = \frac{TP}{TP+FP}
+\]
+
+\[
+Recall = \frac{TP}{TP+FN}
+\]
+
+\[
+F1 = 2 \times
+\frac{Precision \times Recall}
+{Precision+Recall}
+\]
+
+\[
+FPR = \frac{FP}{FP+TN}
+\]
+
+\[
+FNR = \frac{FN}{FN+TP}
+\]
+
+We additionally report average inference time per email
+to compare computational efficiency.
+
+Classification thresholds are selected using the
+validation set. The internal and external test sets
+are not used for threshold optimization.
+
+\subsection{Implementation Details}
+
+The experiments are implemented in Python using
+scikit-learn and the Hugging Face Transformers
+framework with PyTorch.
+
+DistilBERT training was conducted using CPU computation.
+The model contains 66,955,010 total parameters,
+of which 14,767,874 are trainable and 52,187,136
+are frozen.
+
+The DistilBERT experiment completed one training epoch
+consisting of 3,503 optimization steps, with an average
+training loss of 0.1066 and a training time of
+approximately 60.49 minutes.
+
+The selected validation threshold was 0.4800 for
+DistilBERT and 0.5415 for Logistic Regression.
+
+% =========================================================
+% 5. Results and Analysis
+% =========================================================
+
+\section{Results and Analysis}
+
+\subsection{Main Results}
+
+Table~\ref{tab:mainresults} summarizes the performance
+of both baseline classifiers on the internal and
+external test sets.
+
+\begin{table*}[t]
+\centering
+\caption{Baseline classification performance.
+All values are percentages except inference time.}
+\label{tab:mainresults}
+\small
+\begin{tabular}{llrrrrrrrr}
+\toprule
+\textbf{Dataset} & \textbf{Model} &
+\textbf{Acc.} & \textbf{Prec.} &
+\textbf{Recall} & \textbf{F1} &
+\textbf{PR-AUC} & \textbf{FPR} &
+\textbf{FNR} & \textbf{ms/email} \\
+\midrule
+
+\multirow{2}{*}{Internal}
+& Logistic Regression
+& 98.52 & 98.31 & 97.71 & 98.01
+& 99.79 & 1.00 & 2.29 & 0.605 \\
+
+& DistilBERT
+& 98.12 & 97.55 & 97.40 & 97.48
+& 99.63 & 1.46 & 2.60 & 126.096 \\
+
+\midrule
+
+\multirow{2}{*}{External}
+& Logistic Regression
+& 72.17 & 74.66 & 70.56 & 72.55
+& 83.38 & 26.08 & 29.44 & 0.218 \\
+
+& DistilBERT
+& 52.29 & 57.61 & 32.07 & 41.20
+& 54.99 & 25.70 & 67.93 & 124.728 \\
+
+\bottomrule
+\end{tabular}
+\end{table*}
+
+On the internal test set, Logistic Regression achieves
+an F1-score of 98.01\%, slightly outperforming
+DistilBERT, which achieves 97.48\%.
+
+The internal results indicate that both models can
+classify emails effectively when evaluated on data
+from the same primary dataset distribution.
+
+However, their performance decreases substantially
+on the external synthetic test set. Logistic Regression
+achieves an F1-score of 72.55\%, while DistilBERT
+achieves 41.20\%.
+
+The most notable reduction occurs in DistilBERT's
+recall, which decreases from 97.40\% internally to
+32.07\% externally. Its external false-negative rate
+increases to 67.93\%, indicating that a substantial
+proportion of phishing emails in the external dataset
+are classified as legitimate.
+
+These results demonstrate that strong internal
+performance does not guarantee strong performance
+on an independent dataset.
+
+\subsection{Confusion Matrix Analysis}
+
+The confusion matrix values provide further insight
+into the differences between the models.
+
+\begin{table}[t]
+\centering
+\caption{Confusion matrix counts for baseline models.}
+\label{tab:confusion}
+\small
+\begin{tabular}{llrrrr}
+\toprule
+\textbf{Dataset} & \textbf{Model} &
+\textbf{TN} & \textbf{FP} &
+\textbf{FN} & \textbf{TP} \\
+\midrule
+Internal & Logistic Regression
+& 1087 & 11 & 15 & 639 \\
+Internal & DistilBERT
+& 1082 & 16 & 17 & 637 \\
+External & Logistic Regression
+& 4070 & 1436 & 1765 & 4231 \\
+External & DistilBERT
+& 4091 & 1415 & 4073 & 1923 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The external confusion matrices reveal that the
+performance reduction is not limited to false-positive
+errors. DistilBERT produces 4,073 false negatives,
+compared with 1,765 for Logistic Regression.
+
+This difference is consistent with the observed
+external recall reduction. It suggests that the
+Transformer baseline, under the current training
+configuration, has difficulty recognizing a large
+portion of phishing examples in the external dataset.
+
+The results should be interpreted as evidence of
+cross-dataset generalization limitations. They do
+not independently establish that paraphrasing is
+the cause of the observed errors.
+
+\subsection{Computational Efficiency}
+
+Logistic Regression is substantially faster during
+inference than DistilBERT in the current implementation.
+
+The measured internal inference times are approximately
+0.605 milliseconds per email for Logistic Regression
+and 126.096 milliseconds for DistilBERT.
+
+The external inference measurements are approximately
+0.218 milliseconds and 124.728 milliseconds per email,
+respectively.
+
+These measurements are implementation-dependent and
+should be interpreted within the hardware and software
+environment used for the experiments.
+
+\subsection{Paraphrase Robustness Evaluation}
+
+\textbf{Pending experiment.}
+
+The proposed PCR-DistilBERT model will be evaluated
+using a held-out set of meaning-preserving email
+paraphrases.
+
+For each original email and its paraphrase, we will
+measure whether the model maintains the same predicted
+class.
+
+Prediction consistency is defined as:
+
+\[
+Consistency =
+\frac{1}{N}
+\sum_{i=1}^{N}
+\mathbb{1}
+[\hat{y}(x_i)=\hat{y}(x'_i)]
+\]
+
+where $x_i$ is an original email and $x'_i$ is its
+meaning-preserving paraphrase.
+
+We will compare Standard DistilBERT and PCR-DistilBERT
+using the same held-out paraphrase evaluation set.
+
+\begin{table}[t]
+\centering
+\caption{Planned paraphrase robustness evaluation.}
+\label{tab:paraphrase}
+\small
+\begin{tabular}{lcc}
+\toprule
+\textbf{Metric} &
+\textbf{Standard DistilBERT} &
+\textbf{PCR-DistilBERT} \\
+\midrule
+Original F1-score & Pending & Pending \\
+Paraphrase F1-score & Pending & Pending \\
+Prediction Consistency & Pending & Pending \\
+Consistency Drop & Pending & Pending \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+No conclusion about the effectiveness of PCR can be
+drawn until these experiments are completed.
+
+% =========================================================
+% 6. Conclusion
+% =========================================================
+
+\section{Conclusion}
+
+This study investigates the limitations of evaluating
+phishing email detectors exclusively on conventional
+benchmark datasets.
+
+We constructed an experimental dataset containing
+17,513 unique primary emails and an independent
+11,502-record synthetic external test set.
+
+Two baseline approaches were evaluated:
+TF-IDF Logistic Regression and DistilBERT.
+Both models achieved strong internal results, with
+F1-scores of 98.01\% and 97.48\%, respectively.
+
+However, their external F1-scores decreased to
+72.55\% and 41.20\%. The external results demonstrate
+that high internal benchmark performance does not
+necessarily translate into reliable generalization
+across datasets.
+
+We also introduced Paraphrase-Consistency
+Regularization as a proposed approach for improving
+prediction stability under meaning-preserving text
+transformations.
+
+The effectiveness of this approach remains to be
+verified through completed training, controlled
+paraphrase evaluation, and comparison against the
+standard DistilBERT baseline.
+
+% =========================================================
+% Limitations
+% =========================================================
+
+\section*{Limitations}
+
+This study has several limitations.
+
+First, the external evaluation dataset is synthetic.
+Although it provides a separate evaluation distribution,
+its results should not be interpreted as a direct
+measurement of performance on live organizational
+email traffic.
+
+Second, the absence of exact duplicate records does
+not guarantee the absence of near-duplicate messages,
+shared templates, or other forms of semantic overlap.
+
+Third, the current DistilBERT experiment uses one
+training epoch and a partially frozen Transformer
+architecture due to computational constraints.
+Different training configurations may produce
+different results.
+
+Fourth, the reported baseline experiments represent
+single completed runs. Multiple random seeds and
+statistical variability analysis are still required
+for stronger experimental conclusions.
+
+Finally, the PCR training and paraphrase robustness
+experiments have not yet been completed. Therefore,
+the study does not currently claim that the proposed
+method improves phishing detection performance.
+
+% =========================================================
+% Author Contributions
+% =========================================================
+
+\section*{Author Contributions}
+
+\textbf{[Student 1]:} [Describe actual contributions.]
+
+\textbf{[Student 2]:} [Describe actual contributions.]
+
+\textbf{[Student 3]:} [Describe actual contributions.]
+
+\textbf{[Student 4]:} [Describe actual contributions.]
+
+% =========================================================
+% Acknowledgements
+% =========================================================
+
+\section*{Acknowledgements}
+
+The authors acknowledge the providers of the publicly
+available datasets and open-source machine learning
+frameworks used in this study.
+
+% =========================================================
+% LLM Use Statement
+% =========================================================
+
+\section*{LLM-Use Statement}
+
+Large language models were used as supporting tools
+during parts of the research and writing process,
+including assistance with code development, language
+editing, and documentation.
+
+All experimental results reported in this paper are
+based on the recorded outputs of the implemented
+experiments. The authors are responsible for verifying
+the correctness of the methods, results, references,
+and final manuscript.
+
+% =========================================================
+% References
+% =========================================================
+
+\begin{thebibliography}{9}
+
+\bibitem{devlin2019}
+J. Devlin, M.-W. Chang, K. Lee, and K. Toutanova,
+``BERT: Pre-training of Deep Bidirectional Transformers
+for Language Understanding,''
+in \textit{Proceedings of the 2019 Conference of the
+North American Chapter of the Association for
+Computational Linguistics: Human Language Technologies},
+pp. 4171--4186, 2019.
+
+\bibitem{sanh2019}
+V. Sanh, L. Debut, J. Chaumond, and T. Wolf,
+``DistilBERT, a Distilled Version of BERT:
+Smaller, Faster, Cheaper and Lighter,''
+arXiv:1910.01108, 2019.
+
+\bibitem{pajola2025}
+L. Pajola, E. Caripoti, S. Banzer, S. Pizzi,
+M. Conti, and G. Apruzzese,
+``E-PhishGen: Unlocking Novel Research in Phishing
+Email Detection,''
+in \textit{Proceedings of the 2025 Workshop on
+Artificial Intelligence and Security (AISec '25)},
+2025.
+doi: 10.1145/3733799.3762967.
+
+\bibitem{pedregosa2011}
+F. Pedregosa et al.,
+``Scikit-learn: Machine Learning in Python,''
+\textit{Journal of Machine Learning Research},
+vol. 12, pp. 2825--2830, 2011.
+
+\bibitem{wolf2020}
+T. Wolf et al.,
+``Transformers: State-of-the-Art Natural Language
+Processing,''
+in \textit{Proceedings of the 2020 Conference on
+Empirical Methods in Natural Language Processing:
+System Demonstrations}, pp. 38--45, 2020.
+
+\end{thebibliography}
+
+% =========================================================
+% Appendix A: Reproducibility Checklist
+% =========================================================
+
+\appendix
+
+\section{Reproducibility Checklist}
+
+\begin{enumerate}[leftmargin=*]
+
+    \item \textbf{Dataset sources:}
+    Primary phishing dataset and E-PhishGen external
+    dataset are identified.
+
+    \item \textbf{Data preprocessing:}
+    Exact duplicate removal and label normalization
+    are implemented.
+
+    \item \textbf{Data splitting:}
+    Training, validation, internal test, and external
+    test partitions are documented.
+
+    \item \textbf{Data leakage:}
+    Exact overlap between primary and external datasets
+    was checked. Near-duplicate validation remains
+    important.
+
+    \item \textbf{Model architecture:}
+    Logistic Regression and DistilBERT configurations
+    are described.
+
+    \item \textbf{Hyperparameters:}
+    DistilBERT sequence length, batch size, learning
+    rate, and epoch count are reported.
+
+    \item \textbf{Threshold selection:}
+    Classification thresholds are selected using
+    validation data.
+
+    \item \textbf{Evaluation metrics:}
+    Accuracy, precision, recall, F1-score, PR-AUC,
+    FPR, FNR, and inference time are reported.
+
+    \item \textbf{Random seeds:}
+    Multiple-seed evaluation and statistical
+    variability analysis remain pending.
+
+    \item \textbf{Code and artifacts:}
+    Training scripts, processed datasets, model
+    checkpoints, and metric reports should be
+    included in the final project repository.
+
+\end{enumerate}
+
+% =========================================================
+% Appendix B: Hyperparameters
+% =========================================================
+
+\section{Hyperparameters}
+
+\begin{table}[h]
+\centering
+\caption{Recorded DistilBERT training configuration.}
+\label{tab:hyperparameters}
+\small
+\begin{tabular}{ll}
+\toprule
+\textbf{Parameter} & \textbf{Value} \\
+\midrule
+Pretrained Model & distilbert-base-uncased \\
+Maximum Sequence Length & 128 \\
+Batch Size & 4 \\
+Epochs & 1 \\
+Learning Rate & $2 \times 10^{-5}$ \\
+Optimizer & AdamW \\
+Execution Device & CPU \\
+Total Parameters & 66,955,010 \\
+Trainable Parameters & 14,767,874 \\
+Frozen Parameters & 52,187,136 \\
+Training Steps & 3,503 \\
+Average Training Loss & 0.1066 \\
+Training Time & 60.49 minutes \\
+Selected Threshold & 0.4800 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The Logistic Regression threshold selected using
+validation data was 0.5415.
+
+% =========================================================
+% Appendix C: Additional Results
+% =========================================================
+
+\section{Additional Results}
+
+The following internal and external test results
+provide the confusion matrix details for each baseline.
+
+\begin{table}[h]
+\centering
+\caption{Detailed baseline evaluation results.}
+\label{tab:additional}
+\small
+\begin{tabular}{llrr}
+\toprule
+\textbf{Metric} & \textbf{Model} &
+\textbf{Internal} & \textbf{External} \\
+\midrule
+Accuracy & LR & 0.9852 & 0.7217 \\
+Accuracy & DistilBERT & 0.9812 & 0.5229 \\
+Precision & LR & 0.9831 & 0.7466 \\
+Precision & DistilBERT & 0.9755 & 0.5761 \\
+Recall & LR & 0.9771 & 0.7056 \\
+Recall & DistilBERT & 0.9740 & 0.3207 \\
+F1-score & LR & 0.9801 & 0.7255 \\
+F1-score & DistilBERT & 0.9748 & 0.4120 \\
+PR-AUC & LR & 0.9979 & 0.8338 \\
+PR-AUC & DistilBERT & 0.9963 & 0.5499 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\end{document}

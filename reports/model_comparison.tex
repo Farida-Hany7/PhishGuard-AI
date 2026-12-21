@@ -1,0 +1,21 @@
+\begin{table*}[t]
+\centering
+\caption{Performance comparison of phishing detection models.}
+\label{tab:model_comparison}
+\small
+\begin{tabular}{llccccc}
+\hline
+Model & Dataset & Accuracy & Precision & Recall & F1 & PR-AUC \\
+\hline
+PCR-DistilBERT & INTERNAL\_TEST & 0.9817 & 0.9726 & 0.9786 & 0.9756 & 0.9965 \\
+Standard DistilBERT & INTERNAL\_TEST & 0.9812 & 0.9755 & 0.9740 & 0.9748 & 0.9963 \\
+TF-IDF + Logistic Regression & INTERNAL\_TEST & 0.9852 & 0.9831 & 0.9771 & 0.9801 & 0.9979 \\
+PCR-DistilBERT & EXTERNAL\_TEST & 0.5532 & 0.6314 & 0.3434 & 0.4449 & 0.5973 \\
+Standard DistilBERT & EXTERNAL\_TEST & 0.5229 & 0.5761 & 0.3207 & 0.4120 & 0.5499 \\
+TF-IDF + Logistic Regression & EXTERNAL\_TEST & 0.7217 & 0.7466 & 0.7056 & 0.7255 & 0.8338 \\
+PCR-DistilBERT & PARAPHRASE\_TEST & 1.0000 & 1.0000 & 1.0000 & 1.0000 & 1.0000 \\
+Standard DistilBERT & PARAPHRASE\_TEST & 1.0000 & 1.0000 & 1.0000 & 1.0000 & 1.0000 \\
+PCR-DistilBERT & VALIDATION & 0.9714 & 0.9548 & 0.9694 & 0.9620 & 0.9950 \\
+\hline
+\end{tabular}
+\end{table*}

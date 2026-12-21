@@ -1,0 +1,52 @@
+{
+    "model": "distilbert-base-uncased",
+    "training_method": "Partial fine-tuning",
+    "frozen_transformer_layers": 4,
+    "trainable_transformer_layers": 2,
+    "max_length": 128,
+    "batch_size": 4,
+    "epochs": 1,
+    "learning_rate": 2e-05,
+    "training_records": 14010,
+    "validation_records": 1751,
+    "training_time_seconds": 3629.6538255000196,
+    "selected_threshold": 0.4800000000000003,
+    "model_size_mb": 256.1048393249512,
+    "device": "cpu",
+    "results": [
+        {
+            "split": "INTERNAL_TEST",
+            "records": 1752,
+            "threshold": 0.4800000000000003,
+            "accuracy": 0.9811643835616438,
+            "precision": 0.9754977029096478,
+            "recall": 0.9740061162079511,
+            "f1": 0.9747513389441469,
+            "pr_auc": 0.9962893651989511,
+            "fpr": 0.014571948998178506,
+            "fnr": 0.02599388379204893,
+            "true_negatives": 1082,
+            "false_positives": 16,
+            "false_negatives": 17,
+            "true_positives": 637,
+            "inference_ms_per_email": 126.09615256850323
+        },
+        {
+            "split": "EXTERNAL_TEST",
+            "records": 11502,
+            "threshold": 0.4800000000000003,
+            "accuracy": 0.5228655885932881,
+            "precision": 0.5760934691431995,
+            "recall": 0.3207138092061374,
+            "f1": 0.41204199700021427,
+            "pr_auc": 0.5499318033357223,
+            "fpr": 0.2569923719578642,
+            "fnr": 0.6792861907938625,
+            "true_negatives": 4091,
+            "false_positives": 1415,
+            "false_negatives": 4073,
+            "true_positives": 1923,
+            "inference_ms_per_email": 124.7281171361484
+        }
+    ]
+}

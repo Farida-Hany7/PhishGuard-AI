@@ -1,0 +1,46 @@
+{
+    "model_name": "TF-IDF + Logistic Regression",
+    "training_records": 14010,
+    "validation_records": 1751,
+    "training_time_seconds": 20.968823700008215,
+    "selected_threshold": 0.5415036135452374,
+    "model_size_mb": 2.7924022674560547,
+    "evaluation": [
+        {
+            "dataset": "INTERNAL_TEST",
+            "records": 1752,
+            "threshold": 0.5415036135452374,
+            "accuracy": 0.9851598173515982,
+            "precision": 0.9830769230769231,
+            "recall": 0.9770642201834863,
+            "f1": 0.9800613496932515,
+            "pr_auc": 0.9979482452268,
+            "false_positive_rate": 0.010018214936247723,
+            "false_negative_rate": 0.022935779816513763,
+            "true_negatives": 1087,
+            "false_positives": 11,
+            "false_negatives": 15,
+            "true_positives": 639,
+            "inference_time_seconds": 1.059911899996223,
+            "average_inference_ms_per_email": 0.6049725456599446
+        },
+        {
+            "dataset": "EXTERNAL_TEST",
+            "records": 11502,
+            "threshold": 0.5415036135452374,
+            "accuracy": 0.7217005738132499,
+            "precision": 0.7466031409917063,
+            "recall": 0.7056370913942629,
+            "f1": 0.7255423132984652,
+            "pr_auc": 0.83377192121523,
+            "false_positive_rate": 0.26080639302579006,
+            "false_negative_rate": 0.29436290860573716,
+            "true_negatives": 4070,
+            "false_positives": 1436,
+            "false_negatives": 1765,
+            "true_positives": 4231,
+            "inference_time_seconds": 2.509659900009865,
+            "average_inference_ms_per_email": 0.21819334898364326
+        }
+    ]
+}

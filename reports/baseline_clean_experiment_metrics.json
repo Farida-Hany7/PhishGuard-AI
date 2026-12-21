@@ -1,0 +1,48 @@
+{
+    "model_name": "TF-IDF + Logistic Regression (Clean Experiment)",
+    "excluded_contaminated_records": 1,
+    "experiment_note": "Excluded one confirmed contaminated TRAIN/LEGITIMATE record containing nbformat.",
+    "training_records": 14009,
+    "validation_records": 1751,
+    "training_time_seconds": 21.51539699999921,
+    "selected_threshold": 0.5284752116210433,
+    "model_size_mb": 2.7838430404663086,
+    "evaluation": [
+        {
+            "dataset": "INTERNAL_TEST",
+            "records": 1752,
+            "threshold": 0.5284752116210433,
+            "accuracy": 0.9840182648401826,
+            "precision": 0.9800613496932515,
+            "recall": 0.9770642201834863,
+            "f1": 0.9785604900459418,
+            "pr_auc": 0.9980243832619928,
+            "false_positive_rate": 0.011839708561020037,
+            "false_negative_rate": 0.022935779816513763,
+            "true_negatives": 1085,
+            "false_positives": 13,
+            "false_negatives": 15,
+            "true_positives": 639,
+            "inference_time_seconds": 0.9517571999967913,
+            "average_inference_ms_per_email": 0.5432404109570727
+        },
+        {
+            "dataset": "EXTERNAL_TEST",
+            "records": 11502,
+            "threshold": 0.5284752116210433,
+            "accuracy": 0.7173535037384803,
+            "precision": 0.7326665536531616,
+            "recall": 0.7208138759172782,
+            "f1": 0.726691887347625,
+            "pr_auc": 0.8318879885235188,
+            "false_positive_rate": 0.28641482019614967,
+            "false_negative_rate": 0.2791861240827218,
+            "true_negatives": 3929,
+            "false_positives": 1577,
+            "false_negatives": 1674,
+            "true_positives": 4322,
+            "inference_time_seconds": 2.3502963000028103,
+            "average_inference_ms_per_email": 0.20433805425167886
+        }
+    ]
+}

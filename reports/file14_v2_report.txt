@@ -1,0 +1,25 @@
+FILE 14 V2 REPORT
+==================================================
+Input: C:\Users\PC\Downloads\mobile_money_fraud_starter\PhishGuard-AI\data\processed\pcr_paraphrase_workbook.csv
+Output: C:\Users\PC\Downloads\mobile_money_fraud_starter\PhishGuard-AI\data\processed\pcr_paraphrase_workbook_automatic_v2.csv
+Model: Vamsi/T5_Paraphrase_Paws
+Device: CPU
+Total rows: 300
+Generated candidates: 238
+Rejected: 62
+Generation errors: 0
+Integrity check: PASSED
+Pair roles: {"PCR_TRAIN": 240, "PARAPHRASE_TEST": 60}
+Review statuses: {"NOT_REVIEWED": 300}
+Elapsed seconds: 5900.8
+
+IMPORTANT:
+All candidates remain NOT_REVIEWED.
+No automatic approval is performed.
+Human semantic review is mandatory.
+PCR_TRAIN can be used for training only after approval.
+PARAPHRASE_TEST is evaluation-only.
+Never use PARAPHRASE_TEST for training or tuning.
+Protected values check does not prove semantic equivalence.
+Chunking can affect coherence and meaning.
+Inspect candidates before using them in experiments.
